@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>排课预约系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f5f5;color:#333}
+.header{background:linear-gradient(135deg,#4F6EF7,#6366F1);color:#fff;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100}
+.header h1{font-size:20px;font-weight:700}
+.tabs{display:flex;gap:8px}
+.tab{padding:8px 18px;border-radius:20px;border:2px solid rgba(255,255,255,.4);color:#fff;background:transparent;cursor:pointer;font-size:14px;font-weight:600;transition:.2s}
+.tab:hover{background:rgba(255,255,255,.15)}
+.tab.on{background:#fff;color:#4F6EF7;border-color:#fff}
+.main{max-width:1100px;margin:0 auto;padding:20px}
+.view{display:none}.view.show{display:block}
+
+.card{background:#fff;border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.card-title{font-size:16px;font-weight:700;margin-bottom:14px}
+
+.week-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.week-nav b{font-size:15px}
+.btn{padding:8px 16px;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;transition:.2s}
+.btn:hover{transform:translateY(-1px)}
+.btn-pri{background:#4F6EF7;color:#fff}.btn-pri:hover{background:#3b54d1}
+.btn-suc{background:#10B981;color:#fff}.btn-suc:hover{background:#059669}
+.btn-dan{background:#EF4444;color:#fff}.btn-dan:hover{background:#dc2626}
+.btn-warn{background:#F59E0B;color:#fff}.btn-warn:hover{background:#d97706}
+.btn-out{background:#fff;color:#666;border:1.5px solid #ddd}.btn-out:hover{border-color:#4F6EF7;color:#4F6EF7}
+.sm{padding:5px 12px;font-size:12px}
+
+.cal-grid{display:grid;grid-template-columns:70px repeat(7,1fr);gap:2px}
+.ch{text-align:center;padding:10px 4px;font-weight:700;font-size:13px;color:#888;background:#f0f0f0;border-radius:8px 8px 0 0}
+.ch.today{background:#EEF1FE;color:#4F6EF7}
+.ch .dn{font-size:18px;display:block;margin-top:2px}
+.ct{display:flex;align-items:center;justify-content:center;font-size:12px;color:#aaa;background:#fafafa}
+.cell{
+  min-height:52px;padding:3px;border-radius:6px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-size:11px;text-align:center;
+  cursor:default;transition:.15s;border:1.5px solid transparent
+}
+.cell.ok{background:#D1FAE5;color:#059669;font-weight:700;cursor:pointer;border:2px solid #10B981;font-size:12px}
+.cell.ok:hover{background:#10B981;color:#fff;box-shadow:0 4px 12px rgba(16,185,129,.3);z-index:2;position:relative}
+.cell.wait{background:#FEF3C7;color:#B45309;border-color:#F59E0B}
+.cell.done{background:#EEF1FE;color:#4F6EF7;border-color:#4F6EF7}
+.cell.past{background:#f0f0f0;color:#ccc;cursor:not-allowed}
+.cell.nope{background:#fafafa;color:#ddd;cursor:not-allowed;border-style:dashed}
+.cell .sn{font-size:11px;font-weight:600;line-height:1.2;word-break:break-all}
+.cell .tag{font-size:9px;padding:1px 5px;border-radius:3px;margin-top:2px;font-weight:600}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;padding:10px 14px;background:#fafafa;border-radius:8px;font-size:12px;color:#666}
+legend i{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.06);vertical-align:middle;margin-right:4px}
+
+.intro{text-align:center;padding:28px 16px;background:linear-gradient(135deg,#4F6EF7,#8B5CF6);border-radius:14px;color:#fff;margin-bottom:16px}
+.intro h2{font-size:20px;margin-bottom:6px}
+.intro p{opacity:.88;font-size:13px;line-height:1.6}
+.notice{background:#FEF3C7;border:1px solid #FDE68A;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#92400E}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.st{background:#fff;border-radius:10px;padding:14px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.st .n{font-size:26px;font-weight:800;color:#4F6EF7}
+.st .l{font-size:11px;color:#aaa;margin-top:2px}
+
+.list{list-style:none}
+.item{display:flex;align-items:center;padding:12px 14px;border:1px solid #eee;border-radius:10px;margin-bottom:8px;gap:12px;flex-wrap:wrap}
+.item .info{flex:1;min-width:160px}
+.item .time{font-size:14px;font-weight:700}
+.item .sub{font-size:13px;color:#888;margin-top:2px}
+.item .acts{display:flex;gap:5px}
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600}
+.badge.pen{background:#FEF3C7;color:#B45309}
+.badge.con{background:#EEF1FE;color:#4F6EF7}
+.badge.can{background:#f0f0f0;color:#bbb;text-decoration:line-through}
+
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.ds{background:#fafafa;border-radius:10px;padding:14px}
+.ds h4{font-size:13px;font-weight:700;margin-bottom:10px}
+.tr{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.tr input[type=time]{flex:1;padding:6px 8px;border:1.5px solid #ddd;border-radius:6px;font-size:12px;outline:none}
+.tr input[type=time]:focus{border-color:#4F6EF7}
+.tog{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;color:#666}
+.sw{position:relative;width:38px;height:22px;appearance:none;background:#ccc;border-radius:11px;cursor:pointer;transition:.2s}
+.sw:checked{background:#4F6EF7}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;background:#fff;border-radius:50%;transition:.2s}
+.sw:checked::after{left:18px}
+
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+.ov.show{display:flex}
+.md{background:#fff;border-radius:16px;padding:24px;width:92%;max-width:420px;box-shadow:0 12px 36px rgba(0,0,0,.15);animation:mIn .25s ease-out}
+@keyframes mIn{from{opacity:0;transform:translateY(-12px)scale(.97)}to{opacity:1;transform:translateY(0)scale(1)}}
+.md h3{font-size:17px;font-weight:700;margin-bottom:18px}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-size:12px;font-weight:600;color:#666;margin-bottom:4px}
+.fg input,.fg textarea,.fg select{width:100%;padding:10px 12px;border:1.5px solid #ddd;border-radius:8px;font-size:14px;outline:none;font-family:inherit}
+.fg input:focus,.fg textarea:focus{border-color:#4F6EF7}
+.macts{display:flex;gap:8px;margin-top:20px}
+.macts .btn{flex:1;justify-content:center}
+
+.gate{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:55vh;gap:16px}
+.gate h2{font-size:20px;color:#444}
+.gate input{padding:12px 18px;border:2px solid #ddd;border-radius:10px;font-size:15px;width:240px;text-align:center;letter-spacing:4px;outline:none}
+.hint{font-size:12px;color:#aaa}
+
+.tcont{position:fixed;top:72px;right:16px;z-index:2000;display:flex;flex-direction:column;gap:6px}
+.tst{padding:10px 18px;border-radius:8px;color:#fff;font-size:13px;font-weight:500;box-shadow:0 4px 14px rgba(0,0,0,.12);animation:tIn .25s ease-out,tOut .25s ease-in 2.5s forwards;max-width:300px}
+.tst.ok{background:#10B981}.tst.err{background:#EF4444}.tst.info{background:#4F6EF7}
+@keyframes tIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes tOut{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(30px)}}
+
+/* Connection status */
+.conn-status{position:fixed;bottom:12px;left:12px;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;z-index:500;transition:.3s}
+.conn-status.on{background:#D1FAE5;color:#059669}.conn-status.off{background:#FEE2E2;color:#DC2626}
+
+/* Setup wizard */
+.setup-wizard{max-width:520px;margin:60px auto;background:#fff;border-radius:16px;padding:32px;box-shadow:0 8px 32px rgba(0,0,0,.12)}
+.setup-wizard h2{font-size:22px;margin-bottom:8px;color:#333}
+.setup-wizard p{color:#666;line-height:1.7;margin-bottom:20px;font-size:14px}
+.setup-wizard .step{margin-bottom:20px}
+.setup-wizard .step-label{font-weight:700;font-size:13px;color:#4F6EF7;margin-bottom:8px}
+.setup-wizard input,.setup-wizard textarea{width:100%;padding:12px 14px;border:2px solid #e0e0e0;border-radius:10px;font-size:14px;font-family:monospace;margin-bottom:8px;outline:none}
+.setup-wizard input:focus,.setup-wizard textarea:focus{border-color:#4F6EF7}
+.setup-link{word-break:break-all;color:#4F6EF7;font-weight:600}
+
+@media(max-width:768px){
+  .main{padding:12px}
+  .cal-grid{grid-template-columns:50px repeat(7,1fr);font-size:11px}
+  .cell{min-height:42px;padding:2px;font-size:10px}
+  .header{flex-direction:column;gap:10px;padding:14px 16px}
+  .tabs{width:100%;justify-content:center}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .item{flex-direction:column;align-items:flex-start}
+  .item .acts{width:100%}
+  .sgrid{grid-template-columns:1fr}
+  .setup-wizard{margin:20px 12px;padding:20px}
+}
+</style>
+</head>
+<body>
+
+<div class="tcont" id="tcont"></div>
+<div class="conn-status off" id="connStatus">⏳ 连接中...</div>
+
+<!-- ===== SETUP WIZARD (shown on first visit) ===== -->
+<div id="setupView" class="setup-wizard" style="display:none">
+  <h2>🔧 首次设置</h2>
+  <p>请输入你的 Firebase 配置信息来启用数据共享功能。<br>首次设置后，配置会保存在本地，之后自动连接。</p>
+  <div class="step">
+    <div class="step-label">第1步：获取 Firebase 配置（只需做一次）</div>
+    <ol style="font-size:13px;color:#555;line-height:2;padding-left:18px">
+      <li>打开 <a href="https://console.firebase.google.com" target="_blank" target="_blank">firebase.google.com</a> 并登录 Google 账号</li>
+      <li>点击「创建项目」→ 项目名称随便填（如"排课系统"）→ 继续</li>
+      <li>选择或新建账号后继续 → 创建项目</li>
+      <li>左侧菜单点「<b>构建</b>」→「<b>Realtime Database</b>」→「<b>创建数据库</b>」</li>
+      <li>选位置（如 asia-east1）→ 安全规则先选「以测试模式启动」（允许读写）</li>
+      <li>左侧菜单点「<b>项目设置</b>」（齿轮图标）→ 往下滚到「<b>应用</b>」部分</li>
+      <li>点「Web 应用（\&lt;/&gt;）」→ 注册应用 → 复制下方 <b>firebaseConfig</b> 对象的内容</li>
+    </ol>
+  </div>
+  <div class="step">
+    <div class="step-label">第2步：粘贴配置</div>
+    <textarea id="fbConfigInput" rows="6" placeholder='粘贴 firebaseConfig 对象，例如：
+{
+  "apiKey": "...",
+  "authDomain": "...",
+  "databaseURL": "https://xxx-default-rtdb.firebaseio.com",
+  "projectId": "..."，
+  "storageBucket": "...",
+  "messagingSenderId": "...",
+  "appId": "..."
+}'></textarea>
+  </div>
+  <div class="step">
+    <div class="step-label">第3步：设置教师密码</div>
+    <input type="password" id="setupPwd" placeholder="设置教师后台密码（默认 admin）" value="admin">
+  </div>
+  <button class="btn btn-pri btn-block" onclick="saveFirebaseConfig()" style="padding:14px;font-size:15px">✅ 保存并开始使用</button>
+  <p style="text-align:center;margin-top:12px;font-size:12px;color:#999">配置只保存在你自己的浏览器中，不会被上传到任何地方</p>
+</div>
+
+<div class="header">
+  <h1>📚 排课预约系统</h1>
+  <div class="tabs">
+    <button class="tab on" id="tabP" onclick="sw('p')">👨‍👩‍👧 家长预约</button>
+    <button class="tab" id="tabT" onclick="sw('t')">👩‍🏫 教师后台</button>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- PARENT VIEW -->
+<div id="vP" class="view show">
+  <div class="intro"><h2>📅 课程预约</h2><p>选择下方绿色时段预约 → 填写学生姓名 → 提交等待确认</p></div>
+  <div class="notice">⏰ 需提前 <b id="advT">3</b> 天预约 · 每个时段限一人 · 老师确认后生效 · 数据实时同步</div>
+  <div class="card">
+    <div class="week-nav">
+      <button class="btn btn-out" onclick="wkp(-1)">◀ 上周</button>
+      <b id="wkPI"></b>
+      <button class="btn btn-out" onclick="wkp(1)">下周 ▶</button>
+    </div>
+    <div id="calP" class="cal-grid"><div style="grid-column:1/-1;text-align:center;padding:40px;color:#999;">⏳ 正在加载数据...</div></div>
+    <div class="legend"><span style="display:inline-flex;align-items:center;"><span class="legend-dot" style="background:#D1FAE5;"></span> 可约</span> <span style="display:inline-flex;align-items:center;"><span class="legend-dot" style="background:#FEF3C7;"></span> 待确认</span> <span style="display:inline-flex;align-items:center;"><span class="legend-dot" style="background:#EEF1FE;"></span> 已确认</span></div>
+  </div>
+</div>
+
+<!-- TEACHER VIEW -->
+<div id="vT" class="view">
+  <div id="gateArea" class="gate">
+    <h2>🔐 请输入密码</h2>
+    <input type="password" id="pwdIn" placeholder="输入密码" onkeypress="if(event.key==='Enter')doLogin()">
+    <button class="btn btn-pri" onclick="doLogin()">进入后台</button>
+    <span class="hint" id="pwdHint">默认密码：admin</span>
+  </div>
+  <div id="dashArea" style="display:none">
+    <div class="stats">
+      <div class="st"><div class="n" id="sp">0</div><div class="l">待确认</div></div>
+      <div class="st"><div class="n" id="sc">0</div><div class="l">已确认</div></div>
+      <div class="st"><div class="n" id="sa">0</div><div class="l">本周可约</div></div>
+      <div class="st"><div class="n" id="stot">0</div><div class="l">总预约</div></div>
+    </div>
+    <div class="card">
+      <div class="week-nav">
+        <button class="btn btn-out" onclick="wkt(-1)">◀ 上周</button>
+        <b id="wkTI"></b>
+        <button class="btn btn-out" onclick="wkt(1)">下周 ▶</button>
+      </div>
+      <div id="calT" class="cal-grid"><div style="grid-column:1/-1;text-align:center;padding:40px;color:#999;">⏳ 加载中...</div></div>
+      <div class="legend"><span style="display:inline-flex;align-items:center;"><span class="legend-dot" style="background:#D1FAE5;"></span> 空闲</span> <span style="display:inline-flex;align-items:center;"><span class="legend-dot" style="background:#FEF3C7;"></span> 待确认</span> <span style="display:inline-flex;align-items:center;"><span class="legend-dot" style="background:#EEF1FE;"></span> 已确认</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 预约管理</div>
+      <select id="fltS" onchange="rList()" style="padding:6px 10px;border:1.5px solid #ddd;border-radius:6px;font-size:12px;margin-bottom:10px">
+        <option value="all">全部</option><option value="pending">待确认</option><option value="confirmed">已确认</option><option value="cancelled">已取消</option>
+      </select>
+      <ul class="list" id="bkList"></ul>
+    </div>
+    <div class="card">
+      <div class="card-title">⚙️ 排课设置</div>
+      <div class="sgrid" id="settGrid"></div>
+      <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-pri" onclick="svSett()">💾 保存设置</button>
+        <button class="btn btn-out" onclick="openPwdM()">🔑 改密码</button>
+        <button class="btn btn-out" onclick="reqNotif()">🔔 开启提醒</button>
+        <button class="btn btn-dan sm" onclick="doLogout()">退出</button>
+        <button class="btn btn-outline sm" onclick="showSetup()">⚙️ Firebase配置</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- Book Modal -->
+<div class="ov" id="mBook">
+  <div class="md">
+    <h3>📝 预约课程</h3>
+    <div class="fg"><label>时间</label><div id="mbTime" style="padding:10px;background:#f5f5f5;border-radius:8px;font-weight:700;color:#4F6EF7"></div></div>
+    <div class="fg"><label>学生姓名 *</label><input type="text" id="mbName" placeholder="请输入学生姓名" maxlength="20"></div>
+    <div class="fg"><label>备注（选填）</label><textarea id="mbNote" rows="2" placeholder="选填" maxlength="100"></textarea></div>
+    <div class="macts"><button class="btn btn-out" onclick="clBook()">取消</button><button class="btn btn-pri" onclick="doBook()">提交预约</button></div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="ov" id="mDetail"><div class="md"><h3 id="mdTit">详情</h3><div id="mdBody"></div><div class="macts" id="mdActs"></div></div></div>
+
+<!-- Pwd Modal -->
+<div class="ov" id="mPwd">
+  <div class="md">
+    <h3>🔑 修改密码</h3>
+    <div class="fg"><label>当前密码</label><input type="password" id="cpPwd"></div>
+    <div class="fg"><label>新密码</label><input type="password" id="npPwd"></div>
+    <div class="fg"><label>确认新密码</label><input type="password" id="np2Pwd"></div>
+    <div class="macts"><button class="btn btn-out" onclick="clPwdM()">取消</button><button class="btn btn-pri" onclick="doChgPwd()">确认</button></div>
+  </div>
+</div>
+
+<!-- Firebase SDK (v9 compat) -->
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+<script>
+// ============================================================
+// CONSTANTS
+// ============================================================
+const DOW = ['周日','周一','周二','周三','周四','周五','周六'];
+const DEF_SET = {
+  days:[
+    {on:1,sH:9,eH:21},{on:1,sH:8,eH:21},{on:1,sH:8,eH:21},{on:1,sH:8,eH:21},{on:1,sH:8,eH:21},{on:1,sH:8,eH:18},{on:1,sH:9,eH:18}
+  ],
+  adv:3,
+  pwd:'admin'
+};
+
+var S={pw:0,tw:0,pwo:0,two:0,slot:null};
+var db=null;          // Firebase database ref
+var connected=false;  // connection status
+var remoteData={settings:null,bookings:{}}; // cached remote data
+
+// ============================================================
+// LOCAL STORAGE HELPERS (for config only)
+// ============================================================
+function lS(k,v){try{return arguments.length>1?(localStorage.setItem(k,JSON.stringify(v)),v):JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+
+// ============================================================
+// FIREBASE CONNECTION
+// ============================================================
+function initFirebase(){
+  var cfg = lS('_fb_config');
+  if(!cfg){
+    document.getElementById('setupView').style.display='';
+    document.querySelector('.header').style.display='none';
+    document.getElementById('main')||(document.body.querySelector('.main').style.display='none');
+    return false;
+  }
+
+  try {
+    if(!firebase.apps.length){
+      firebase.initializeApp(cfg);
+    }
+    db = firebase.database();
+    
+    // Listen for connection status
+    var connRef = db.ref('.info/connected');
+    connRef.on('value', function(snap){
+      connected = snap.val() === true;
+      updateConnStatus();
+    });
+
+    // Listen to settings changes
+    db.ref('settings').on('value', function(snap){
+      var v = snap.val();
+      remoteData.settings = v || JSON.parse(JSON.stringify(DEF_SET));
+      document.getElementById('advT').textContent = (remoteData.settings.adv||3);
+      refreshAllViews();
+    });
+
+    // Listen to bookings changes
+    db.ref('bookings').on('value', function(snap){
+      var v = snap.val() || {};
+      remoteData.bookings = v;
+      refreshAllViews();
+    });
+
+    return true;
+  } catch(e){
+    console.error('Firebase init error:', e);
+    toast('数据库连接失败: '+e.message,'err');
+    return false;
+  }
+}
+
+function updateConnStatus(){
+  var el = document.getElementById('connStatus');
+  if(connected){
+    el.className='conn-status on'; el.textContent='✅ 已连接';
+  } else {
+    el.className='conn-status off'; el.textContent='⚠️ 断开连接';
+  }
+}
+
+function saveFirebaseConfig(){
+  var txt = document.getElementById('fbConfigInput').value.trim();
+  if(!txt){toast('请粘贴配置','err');return}
+  try {
+    var cfg = JSON.parse(txt);
+    if(!cfg.apiKey || !cfg.databaseURL || !cfg.projectId){
+      throw new Error('配置不完整，需要 apiKey、databaseURL 和 projectId');
+    }
+    lS('_fb_config', cfg);
+
+    // Save initial password
+    var pwd = document.getElementById('setupPwd').value.trim() || 'admin';
+    lS('_pwd', pwd);
+
+    // Initialize with default settings
+    initFirebase().then(function(){
+      if(db){
+        // Write default settings if not exists
+        db.ref('settings').once('value', function(snap){
+          if(!snap.exists()){
+            db.ref('settings').set(JSON.parse(JSON.stringify(DEF_SET))).then(function(){
+              location.reload();
+            });
+          } else {
+            location.reload();
+          }
+        });
+      } else {
+        location.reload();
+      }
+    });
+  } catch(e){
+    toast('配置格式错误: '+e.message,'err');
+  }
+}
+
+function showSetup(){
+  var cfg = lS('_fb_config');
+  document.getElementById('fbConfigInput').value = cfg ? JSON.stringify(cfg, null, 2) : '';
+  document.getElementById('mPwd').classList.remove('show');
+
+  // Show setup as modal
+  document.getElementById('mdTit').textContent = '⚙️ Firebase 配置';
+  document.getElementById('mdBody').innerHTML =
+    '<div class="fg"><label>Firebase Config (JSON)</label>' +
+    '<textarea id="editFbCfg" rows="6">'+(cfg?JSON.stringify(cfg,null,2):'')+'</textarea></div>' +
+    '<p style="font-size:12px;color:#888;margin-top:8px">修改后需刷新页面生效</p>';
+  document.getElementById('mdActs').innerHTML =
+    '<button class="btn btn-out" onclick="clDet()">关闭</button>';
+  document.getElementById('mDetail').classList.add('show');
+}
+
+// ============================================================
+// DATA ACCESS — reads from remoteData cache
+// ============================================================
+function getSettings(){ return remoteData.settings || JSON.parse(JSON.stringify(DEF_SET)) }
+function getBookings(){ 
+  var bks = [];
+  if(remoteData.bookings){
+    Object.keys(remoteData.bookings).forEach(function(k){ bks.push(remoteData.bookings[k]); });
+  }
+  return bks;
+}
+
+function writeSettings(data){ if(db) db.ref('settings').set(data); }
+function writeBooking(bk){ if(db) db.ref('bookings/'+bk.id).set(bk); }
+function deleteBooking(id){ if(db) db.ref('bookings/'+id).remove(); }
+
+function gpd(){ return lS('_pwd')||'admin' }
+function spd(p){ lS('_pwd',p) }
+
+// ============================================================
+// UTILS
+// ============================================================
+function fd(d){return d.getFullYear()+'-'+(''+(d.getMonth()+1)).padStart(2,'0')+'-'+(''+d.getDate()).padStart(2,'0')}
+function fdp(d){return(d.getMonth()+1)+'月'+d.getDate()+'日'}
+function tod(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())}
+function esc(s){if(!s)return '';var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function toast(m,tp){tp=tp||'info';var c=document.getElementById('tcont'),el=document.createElement('div');el.className='tst '+tp;el.textContent=m;c.appendChild(el);setTimeout(function(){if(el.parentNode)el.remove()},2800)}
+
+function wkOfs(off){
+  var n=new Date(),dow=n.getDay(),mon=new Date(n);
+  mon.setDate(n.getDate()-((dow+6)%7)+(off||0)*7);
+  var arr=[];
+  for(var i=0;i<7;i++){var d=new Date(mon);d.setDate(mon.getDate()+i);arr.push(d)}
+  return arr
+}
+function canBk(dt){var s=getSettings(),t=tod(),mn=new Date(t);mn.setDate(mn.getDate()+s.adv);return dt>=mn}
+function isPast(dt,h){return new Date()>new Date(dt.getFullYear(),dt.getMonth(),dt.getDate(),h+1,0,0)}
+
+window.onerror=function(msg,url,line){toast('错误: '+msg,'err');console.error(msg,'at',url,line)};
+
+// ============================================================
+// NAV
+// ============================================================
+function sw(v){
+  document.querySelectorAll('.view').forEach(function(x){x.classList.remove('show')});
+  document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on')});
+  if(v==='p'){
+    document.getElementById('vP').classList.add('show');document.getElementById('tabP').classList.add('on');rCalP();
+  }else{
+    document.getElementById('vT').classList.add('show');document.getElementById('tabT').classList.add('on');
+    if(!S.tw){document.getElementById('gateArea').style.display='';document.getElementById('dashArea').style.display='none'}
+  }
+}
+
+// ============================================================  
+// AUTH
+// ============================================================
+function doLogin(){
+  var v=document.getElementById('pwdIn').value.trim();
+  if(v===gpd()){
+    S.tw=1;document.getElementById('gateArea').style.display='none';
+    document.getElementById('dashArea').style.display='block';
+    document.getElementById('pwdIn').value='';rDash();toast('欢迎回来！','ok');
+  }else{toast('密码错误','err');document.getElementById('pwdIn').value=''}
+}
+function doLogout(){S.tw=0;document.getElementById('gateArea').style.display='';document.getElementById('dashArea').style.display='none';toast('已退出','info')}
+
+// ============================================================
+// REFRESH ALL VIEWS (called when data changes)
+// ============================================================
+function refreshAllViews(){
+  if(document.getElementById('vP').classList.contains('show')) rCalP();
+  if(S.tw && document.getElementById('dashArea').style.display!=='none'){ rDash(); }
+}
+
+// ============================================================
+// PARENT CALENDAR
+// ============================================================
+function rCalP(){
+  var dates=wkOfs(S.pwo),s=getSettings(),bks=getBookings(),td=tod();
+  document.getElementById('wkPI').textContent=fdp(dates[0])+' — '+fdp(dates[6]);
+  document.getElementById('advT').textContent=s.adv;
+
+  var h='<div class="ct"></div>';
+  dates.forEach(function(d){
+    var dow=d.getDay(),isT=d.getTime()===td.getTime();
+    h+='<div class="ch'+(isT?' today':'')+'">'+DOW[dow]+'<span class="dn">'+d.getDate()+'</span></div>';
+  });
+  var hrs=[];s.days.forEach(function(dc,i){if(dc.on)for(var h2=dc.sH;h2<dc.eH;h2++){if(hrs.indexOf(h2)<0)hrs.push(h2)}});
+  hrs.sort(function(a,b){return a-b});
+  if(!hrs.length){document.getElementById('calP').innerHTML='<div style="grid-column:1/-1;padding:28px;text-align:center;color:#999">暂无可用时段</div>';return}
+
+  hrs.forEach(function(hr){
+    h+='<div class="ct">'+('0'+hr).slice(-2)+':00</div>';
+    dates.forEach(function(d){
+      var dow=d.getDay(),dc=s.days[dow],ds=fd(d);
+      var bk=bks.find(function(b){return b.d===ds&&b.h===hr&&b.s!=='X'});
+      var past=isPast(d,hr),early=!canBk(d);
+      var cls='',c='',oc='';
+      if(!dc||!dc.on||hr<dc.sH||hr>=dc.eH){cls='nope';c='—'}
+      else if(past){cls='past';c='已过'}
+      else if(early){cls='nope';c='未开放'}
+      else if(bk){cls=bk.s==='W'?'wait':'done';c='<span class="sn">'+esc(bk.nam)+'</span><span class="tag">'+(bk.s==='W'?'待确认':'已确认')+'</span>'}
+      else{cls='ok';c='📌 点击预约';oc=' onclick="onPick(\''+ds+'\','+hr+')" '}
+      h+='<div class="cell '+cls+'"'+oc+'>'+c+'</div>';
+    });
+  });
+  document.getElementById('calP').innerHTML=h;
+}
+function wkp(d){S.pwo+=d;rCalP()}
+
+// ========== BOOKING CLICK & SUBMIT ==========
+function onPick(dateStr,hour){
+  try{
+    S.slot={d:dateStr,h:hour};
+    document.getElementById('mbTime').textContent=dateStr+' '+String(hour).padStart(2,'0')+':00-'+String(hour+1).padStart(2,'0')+':00';
+    document.getElementById('mbName').value='';document.getElementById('mbNote').value='';
+    document.getElementById('mBook').classList.add('show');
+    setTimeout(function(){try{document.getElementById('mbName').focus()}catch(e){}},150);
+  }catch(e){toast('出错:'+e.message,'err');alert('DEBUG:'+e.message)}
+}
+function clBook(){document.getElementById('mBook').classList.remove('show');S.slot=null}
+function doBook(){
+  try{
+    var nam=document.getElementById('mbName').value.trim(),note=document.getElementById('mbNote').value.trim();
+    if(!nam){toast('请输入姓名','err');return}if(!S.slot){toast('请选时间','err');return}
+    var all=getBookings();
+    if(all.find(function(b){return b.d===S.slot.d&&b.h===S.slot.h&&b.s!=='X'})){
+      toast('该时段已被预约','err');clBook();return
+    }
+    var nb={id:'BK'+Date.now().toString(36)+Math.random().toString(36).substr(2,4),d:S.slot.d,h:S.slot.h,nam:nam,note:note,s:'W',ct:new Date().toISOString()};
+    writeBooking(nb);
+    clBook();toast('预约成功 🎉','ok');
+    notifyMe('新预约',nam+' 预约了 '+S.slot.d);
+  }catch(e){toast('提交失败:'+e.message,'err')}
+}
+
+// ============================================================
+// TEACHER DASHBOARD
+// ============================================================
+function rDash(){rCalT();rStats();rList();rSett()}
+function rCalT(){
+  var dates=wkOfs(S.two),s=getSettings(),bks=getBookings(),td=tod();
+  document.getElementById('wkTI').textContent=fdp(dates[0])+' — '+fdp(dates[6]);
+  var h='<div class="ct"></div>';
+  dates.forEach(function(d){var dow=d.getDay(),isT=d.getTime()===td.getTime();h+='<div class="ch'+(isT?' today':'')+'">'+DOW[dow]+'<span class="dn">'+d.getDate()+'</span></div>'});
+  var hrs=[];s.days.forEach(function(dc){if(dc.on)for(var h2=dc.sH;h2<dc.eH;h2++){if(hrs.indexOf(h2)<0)hrs.push(h2)}});hrs.sort(function(a,b){return a-b});
+  if(!hrs.length){document.getElementById('calT').innerHTML='<div style="grid-column:1/-1;padding:28px;text-align:center;color:#999">未配置</div>';return}
+  hrs.forEach(function(hr){
+    h+='<div class="ct">'+('0'+hr).slice(-2)+':00</div>';
+    dates.forEach(function(d){
+      var dow=d.getDay(),dc=s.days[dow],ds=fd(d);
+      var bk=bks.find(function(b){return b.d===ds&&b.h===hr&&b.s!=='X'});
+      var cls='',c='',ck='';
+      if(!dc||!dc.on||hr<dc.sH||hr>=dc.eH){cls='nope';c='—'}
+      else if(isPast(d,hr)){cls='past';c='已过'}
+      else if(bk){cls=bk.s==='W'?'wait':'done';c='<span class="sn">'+esc(bk.nam)+'</span><span class="tag">'+(bk.s==='W'?'待确认':'已确认')+'</span>';ck=' onclick="shDet(\''+bk.id+'\')" '}
+      else{cls='ok';c='空闲'}
+      h+='<div class="cell "+cls+'"'+ck+'>'+c+'</div>';
+    });
+  });document.getElementById('calT').innerHTML=h;
+}
+function wkt(d){S.two+=d;rDash()}
+
+function rStats(){
+  var b=getBookings(),s=getSettings();
+  document.getElementById('sp').textContent=b.filter(function(x){return x.s==='W'}).length;
+  document.getElementById('sc').textContent=b.filter(function(x){return x.s==='Y'}).length;
+  var wds=wkOfs(S.two),av=0;
+  wds.forEach(function(d){var dc=s.days[d.getDay()];if(dc&&dc.on)for(var h=dc.sH;h<dc.eH;h++){if(!b.find(function(bk){return bk.d===fd(d)&&bk.h===h&&bk.s!=='X'})&&!isPast(d,h))av++}});
+  document.getElementById('sa').textContent=av;
+  document.getElementById('stot').textContent=b.filter(function(x){return x.s!=='X'}).length;
+}
+
+function rList(){
+  var b=getBookings(),ft=document.getElementById('fltS').value;
+  var list=(ft==='all')?b:b.filter(function(x){return x.s===ft});
+  list.sort(function(a,b){return a.d!==b.d?a.d.localeCompare(b.d):a.h-b.h});
+  var ul=document.getElementById('bkList');
+  if(!list.length){ul.innerHTML='<div style="text-align:center;padding:30px;color:#999">暂无记录</div>';return}
+  ul.innerHTML=list.map(function(bk){
+    var sm={W:'待确认',Y:'已确认',X:'已取消'},dow=new Date(bk.d+'T00:00:00').getDay();
+    return '<li class="item">'+
+      '<div class="info"><div class="time">📅 '+DOW[dow]+' '+bk.d+' '+('0'+bk.h).slice(-2)+':00-'+('0'+(bk.h+1)).slice(-2)+':00</div>'+
+      '<div class="sub">👤 学生：<b>'+esc(bk.nam)+'</b>'+(bk.note?' | '+esc(bk.note):'')+'</div></div>'+
+      '<span class="badge '+(bk.s==='W'?'pen':(bk.s==='Y'?'con':'can'))+'">'+sm[bk.s]+'</span>'+
+      '<div class="acts">'+
+        (bk.s==='W'?'<button class="btn btn-suc sm" onclick="cfBk(\''+bk.id+'\')">✓ 确认</button>':'')+
+        (bk.s!=='X'?'<button class="btn btn-warn sm" onclick="edBk(\''+bk.id+'\')">✎ 编辑</button>':'')+
+        (bk.s!=='X'?'<button class="btn btn-dan sm" onclick="cxBk(\''+bk.id+'\')">✕ 取消</button>':'')+
+        (bk.s==='X'?'<button class="btn btn-out sm" onclick="dlBk(\''+bk.id+'\')">🗑 删</button>':'')+
+      '</div></li>';
+  }).join('');
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function rSett(){
+  var s=getSettings(),g=document.getElementById('settGrid');
+  g.innerHTML=s.days.map(function(dc,i){
+    return '<div class="ds"><h4>'+['🌙','💼','💼','💼','💼','🌴','🌙'][i]+' '+DOW[i]+'</h4>'+
+      '<div class="tog"><input class="sw" type="checkbox" id="tg'+i+'" '+(dc.on?'checked':'')+' onchange="togD('+i+',this.checked)"><label for="tg'+i+'">'+(dc.on?'开放':'关闭')+'</label></div>'+
+      '<div class="tr"><input type="time" id="st'+i+'" value="'+('0'+dc.sH).slice(-2)+':00" '+(dc.on?'':'disabled')+'> <span style="color:#aaa">至</span> <input type="time" id="et'+i+'" value="'+('0'+dc.eH).slice(-2)+':00" '+(dc.on?'':'disabled')+'></div></div>'
+  }).join('');
+  var adv=document.createElement('div');
+  adv.className='ds';adv.style.gridColumn='1/-1';
+  adv.innerHTML='<h4>⏰ 规则</h4><div class="tr"><label>提前</label><input type="number" id="advI" value="'+s.adv+'" min="1" max="30" style="width:60px;padding:6px 8px;border:1.5px solid #ddd;border-radius:6px;font-size:12px"> <label>天预约</label></div>';
+  g.appendChild(adv);
+}
+function togD(i,en){var s=getSettings();s.days[i].on=en?1:0;writeSettings(JSON.parse(JSON.stringify(s)));rSett();var e=document.getElementById('st'+i);if(e)e.disabled=!en;var e2=document.getElementById('et'+i);if(e2)e2.disabled=!en}
+function svSett(){
+  var s=getSettings();s.days.forEach(function(dc,i){var e=document.getElementById('st'+i);if(e)dc.sH=parseInt(e.value.split(':')[0])||9;var e2=document.getElementById('et'+i');if(e2)dc.eH=parseInt(e2.value.split(':')[0])||18});var ai=document.getElementById('advI');if(ai)s.adv=parseInt(ai.value)||3;writeSettings(JSON.parse(JSON.stringify(s)));toast('已保存 ✅','ok')}
+
+// ============================================================
+// TEACHER ACTIONS — write to Firebase
+// ============================================================
+function cfBk(id){
+  var b=getBookings().find(function(x){return x.id===id});if(!b)return;
+  b.s='Y';b.cfAt=new Date().toISOString();writeBooking(b);
+  toast('已确认 '+b.nam,'ok');notifyMe('已确认',b.nam+' 的预约已确认')
+}
+function cxBk(id){
+  var b=getBookings().find(function(x){return x.id===id});if(!b)return;
+  b.s='X';writeBooking(b);toast('已取消','info')
+}
+function dlBk(id){if(!confirm('确定删除？'))return;deleteBooking(id);toast('已删除','info')}
+
+function edBk(id){
+  var b=getBookings().find(function(x){return x.id===id});if(!b)return;
+  var dow=new Date(b.d+'T00:00:00').getDay();
+  document.getElementById('mdTit').textContent='✎ 编辑预约';
+  document.getElementById('mdBody').innerHTML=
+    '<div class="fg"><label>时间</label><div style="padding:10px;background:#f5f5f5;border-radius:8px;font-weight:700;color:#4F6EF7">'+DOW[dow]+' '+b.d+' '+('0'+b.h).slice(-2)+':00-'+('0'+(b.h+1)).slice(-2)+':00</div></div>'+
+    '<div class="fg"><label>学生姓名</label><input type="text" id="edNam" value="'+esc(b.nam)+'" maxlength="20"></div>'+
+    '<div class="fg"><label>备注</label><textarea id="edNote" rows="2" maxlength="100">'+esc(b.note||'')+'</textarea></div>';
+  document.getElementById('mdActs').innerHTML='<button class="btn btn-out" onclick="clDet()">取消</button><button class="btn btn-pri" onclick="svEd(\''+id+'\')">保存</button>';
+  document.getElementById('mDetail').classList.add('show');
+}
+function svEd(id){
+  var b=getBookings().find(function(x){return x.id===id});if(!b)return;
+  var n=document.getElementById('edNam').value.trim();if(!n){toast('不能为空','err');return}
+  b.nam=n;b.note=document.getElementById('edNote').value.trim();writeBooking(b);
+  clDet();toast('已更新','ok')
+}
+function shDet(id){
+  var b=getBookings().find(function(x){return x.id===id});if(!b)return;
+  var dow=new Date(b.d+'T00:00:00').getDay();var sm={W:'待确认',Y:'已确认',X:'已取消'};
+  document.getElementById('mdTit').textContent='📋 详情';
+  document.getElementById('mdBody').innerHTML=
+    '<div class="fg"><label>时间</label><div style="padding:10px;background:#f5f5f5;border-radius:8px;font-weight:700;color:#4F6EF7">'+DOW[dow]+' '+b.d+' '+('0'+b.h).slice(-2)+':00-'+('0'+(b.h+1)).slice(-2)+':00</div></div>'+
+    '<div class="fg"><label>学生</label><div style="padding:10px;background:#f5f5f5;border-radius:8px;font-weight:700">'+esc(b.nam)+'</div></div>'+
+    '<div class="fg"><label>备注</div><div style="padding:10px;background:#f5f5f5;border-radius:8px">'+esc(b.note||'无')+'</div></div>'+
+    '<div class="fg"><label>状态</label><span class="badge '+(b.s==='W'?'pen':(b.s==='Y'?'con':'can'))+'">'+sm[b.s]+'</span></div>';
+  document.getElementById('mdActs').innerHTML=
+    '<button class="btn btn-out" onclick="clDet()">关闭</button>'+
+    (b.s==='W'?'<button class="btn btn-suc" onclick="clDet();cfBk(\''+id+'\')">✓ 确认</button>':'')+
+    (b.s!=='X'?'<button class="btn btn-warn" onclick="clDet();edBk(\''+id+'\')">✎ 编辑</button>':'')+
+    (b.s!=='X'?'<button class="btn btn-dan" onclick="clDet();cxBk(\''+id+'\')">✕ 取消</button>':'');
+  document.getElementById('mDetail').classList.add('show');
+}
+function clDet(){document.getElementById('mDetail').classList.remove('show')}
+
+// ============================================================
+// PASSWORD
+// ============================================================
+function openPwdM(){document.getElementById('cpPwd').value='';document.getElementById('npPwd').value='';document.getElementById('np2Pwd').value='';document.getElementById('mPwd').classList.add('show')}
+function clPwdM(){document.getElementById('mPwd').classList.remove('show')}
+function doChgPwd(){
+  var c=document.getElementById('cpPwd').value,n=document.getElementById('npPwd').value,n2=document.getElementById('np2Pwd').value;
+  if(c!==gpd()){toast('当前密码错','err');return}if(!n||n.length<2){toast('至少2位','err');return}if(n!==n2){toast('不一致','err');return}
+  spd(n);clPwdM();toast('密码已改 ✅','ok')
+}
+
+// ============================================================
+// NOTIFY
+// ============================================================
+function reqNotif(){if(!('Notification'in window)){toast('不支持','err');return}Notification.requestPermission(function(p){if(p==='granted'){toast('通知已开 🔔','ok');new Notification('排课系统',{body:'OK'})}else{toast('被拒绝','err')}})}
+function notifyMe(ti,bo){if('Notification'in window&&Notification.permission==='granted')new Notification(ti,{body:bo})}
+
+// ============================================================
+// INIT
+// ============================================================
+(function(){
+  // Check if Firebase config exists
+  if(initFirebase()){
+    // Auto-jump to bookable week
+    var s=getSettings(),td=tod(),mn=new Date(td);
+    mn.setDate(mn.getDate()+s.adv);
+    var fMon=new Date(td);fMon.setDate(td.getDate()-((td.getDay()+6)%7));
+    if(mn>fMon.getTime()+6*86400000){S.pwo=Math.ceil((mn.getTime()-fMon.getTime())/86400000/7)}
+    rCalP();
+    toast('已连接云服务 ✅','ok');
+    if(location.hash==='#teacher')sw('t');
+  }else{
+    // Show setup wizard
+    document.querySelector('.header').style.display='none';
+    document.querySelector('.main').style.display='none';
+    document.getElementById('setupView').style.display='';
+  }
+})();
+</script>
+
+</body>
+</html>
